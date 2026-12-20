@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
 ### Added
 
 - First version: water level, level above Ordnance Datum and sensor
@@ -31,3 +33,6 @@ the notes of the version's GitHub Release.
   download; station numbers may be separated by spaces.
 - The full disclaimer of waterlevel.ie is linked; the OPW marks are said to be
   those of their holder; a real 0.0 °C reading is documented as hidden too.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-irish-water-levels/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-irish-water-levels/releases/tag/v0.1.1

@@ -1,6 +1,6 @@
 {
   "name": "gladys-irish-water-levels",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Gladys Assistant external integration: water level and sensor temperature of the Irish hydrometric stations published on waterlevel.ie (OPW open data). Unofficial.",
   "type": "module",
