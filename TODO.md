@@ -87,3 +87,7 @@
   disclaimer (https://waterlevel.ie/disclaimer/, with its condition on
   passing the data on) is linked from the docs, the notices, the manifest
   links, the status and the test button.
+
+## Next patch
+
+Next patch: interval max 90 min or freshness max(2 h, interval + 30 min) (r2 N1); tests for the two surviving r2 mutants (N2).
