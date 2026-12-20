@@ -137,6 +137,15 @@ test('the attribution of waterlevel.ie (CC BY 4.0) and its disclaimer, everywher
   }
   assert.match(ATTRIBUTION.en, /disclaimer/);
   assert.match(ATTRIBUTION.fr, /avertissement/);
+  // The full disclaimer is linked (review r1, M6), and no holder of the marks
+  // is named that waterlevel.ie does not name.
+  const disclaimer = 'https://waterlevel.ie/disclaimer/';
+  assert.ok(ATTRIBUTION.en.includes(disclaimer) && ATTRIBUTION.fr.includes(disclaimer));
+  assert.ok(manifest.config_schema[0].links.some((l) => l.url === disclaimer));
+  for (const doc of ['README.md', 'docs/en.md', 'docs/fr.md', 'THIRD_PARTY_NOTICES.md']) {
+    assert.ok(read(doc).includes(disclaimer), doc);
+    assert.doesNotMatch(read(doc), /marks of the Office of Public Works|marques de l'Office/, doc);
+  }
   // The courtesy request of the OPW is quoted, with its address, in the docs.
   for (const doc of ['docs/en.md', 'docs/fr.md', 'README.md']) {
     assert.match(read(doc), /waterlevel@opw\.ie/, doc);

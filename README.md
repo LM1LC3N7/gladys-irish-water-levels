@@ -20,9 +20,10 @@ Gladys installation yet.
 
 Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.)
 
-The data is provisional and unchecked: see the disclaimer on the home page of
-waterlevel.ie. The OPW and its logo are marks of the Office of Public Works;
-this unofficial integration is neither affiliated with nor endorsed by it.
+The data is provisional and unchecked: read the [disclaimer of waterlevel.ie](https://waterlevel.ie/disclaimer/), and
+pass it on with the data. The name and logo of the OPW are marks of their
+holder; this unofficial integration is neither affiliated with nor endorsed by
+the OPW.
 
 As a courtesy, the OPW asks automated users to tell it of their access, with
 the IP address and URL of their server: waterlevel@opw.ie. Each Gladys

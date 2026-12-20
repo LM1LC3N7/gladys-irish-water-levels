@@ -41,6 +41,7 @@ import {
   keysOf,
   labelOf,
   measuredAt,
+  newestTime,
   parseLatest,
   searchStations,
   valuesOf,
@@ -90,6 +91,12 @@ export class WaterApp {
     this.lastOkAt = 0;
     this.config = normalizeConfig();
     this.stations = [];
+    /** False until start() gave the configuration: /data keeps every reading till then. */
+    this.configured = false;
+    /** The search asked for the station list (no station chosen): one download, paced. */
+    this.listWanted = false;
+    /** The stations of the last good file, in memory only (a station added: no download). */
+    this.lastFile = undefined;
     this.unresolved = [];
     this.dropped = 0;
     this.missing = new Set();
@@ -198,8 +205,12 @@ export class WaterApp {
   snapshot() {
     const wall = this.now();
     const mono = this.monotonic();
+    // Before start() the configuration is not known: what /data kept stays
+    // (a restart, or a stop before Gladys answered, never wipes it).
     const kept = new Map(
-      [...this.state.readings].filter(([id]) => this.stations.includes(id)).slice(0, MAX_STATIONS),
+      [...this.state.readings]
+        .filter(([id]) => !this.configured || this.stations.includes(id))
+        .slice(0, MAX_STATIONS),
     );
     return saveState({
       ...this.state,
@@ -275,9 +286,14 @@ export class WaterApp {
     this.stop();
     const generation = this.generation;
     this.config = normalizeConfig(raw);
+    this.configured = true;
     this.lastStatus = undefined;
     this.lastDiscovered = undefined;
     this.resolveStations();
+    if (this.lastFile) {
+      // A station just added: its values from the file read last, no download.
+      this.absorb(this.lastFile);
+    }
     this.interval = this.timers.setInterval(() => {
       void this.tick().catch((err) => this.logger.warn(`Refresh failed: ${err.message}`));
     }, TICK);
@@ -336,9 +352,14 @@ export class WaterApp {
     this.unresolved = unresolved;
   }
 
-  /** Anything to download for: a station, or a name to find in the list. */
-  wantsRead() {
+  /** A station, or a name to find in the list, in the configuration. */
+  hasStations() {
     return this.stations.length > 0 || this.unresolved.length > 0;
+  }
+
+  /** Anything to download for: a station, a name, or the list the search asked for. */
+  wantsRead() {
+    return this.hasStations() || (this.listWanted && this.state.list.stations.length === 0);
   }
 
   // --- Pacing ------------------------------------------------------------------------
@@ -464,7 +485,13 @@ export class WaterApp {
         .sort((a, b) => (a.id < b.id ? -1 : 1))
         .slice(0, MAX_LIST_ENTRIES),
     };
+    this.lastFile = stations;
     this.resolveStations();
+    this.absorb(stations);
+  }
+
+  /** The readings of the chosen stations from a parsed file (never back in time). */
+  absorb(stations) {
     this.missing = new Set(this.stations.filter((id) => !stations.has(id)));
     for (const id of this.stations) {
       const fresh = stations.get(id);
@@ -684,7 +711,7 @@ export class WaterApp {
 
   /** The status texts and whether the integration counts as connected. */
   statusOf() {
-    if (!this.wantsRead()) {
+    if (!this.hasStations()) {
       return { connected: false, texts: [...this.notes(), T.noStation] };
     }
     const mono = this.monotonic();
@@ -701,7 +728,11 @@ export class WaterApp {
       texts.push(T.lastRead(this.lastOkAt));
     }
     texts.push(...this.notes(), ATTRIBUTION);
-    return { connected: fresh > 0 || !this.lastError, texts };
+    // Connected: a current value, or nothing read yet and no failure. A good
+    // download where every chosen station is stale or absent is not.
+    const read = this.stations.some((id) => this.state.readings.has(id));
+    const waiting = !this.lastError && this.lastOkAt === 0 && !read;
+    return { connected: fresh > 0 || waiting, texts };
   }
 
   async refreshStatus(generation) {
@@ -744,7 +775,7 @@ export class WaterApp {
       FEATURES.TEMPERATURE,
       (v) => `${lang === 'fr' ? 'capteur' : 'sensor'} ${numberText(v, lang, 1)} °C`,
     );
-    const at = measuredAt(station);
+    const at = parts.length > 0 ? measuredAt(station, wall) : newestTime(station);
     if (parts.length > 0) {
       parts.push(lang === 'fr' ? `mesure du ${irishTime(at)}` : `measured ${irishTime(at)}`);
     } else if (Number.isFinite(at)) {
@@ -793,7 +824,11 @@ export class WaterApp {
     return { en: en.join('\n').slice(0, MAX_TEXT), fr: fr.join('\n').slice(0, MAX_TEXT) };
   }
 
-  /** "Search stations": from the station list of the last download (no extra download). */
+  /**
+   * "Search stations": from the station list of the last download. With no
+   * list yet (no station chosen), it asks for one download, at the pace of
+   * the others (never sooner than the interval after the last one).
+   */
   async search(fields = {}) {
     const query = String(fields?.query ?? '')
       .trim()
@@ -805,6 +840,7 @@ export class WaterApp {
       };
     }
     if (this.state.list.stations.length === 0) {
+      this.listWanted = true;
       await this.before(this.monotonic() + TEST_DEADLINE, () => this.tick());
     }
     const list = this.state.list.stations;

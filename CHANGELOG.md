@@ -16,3 +16,18 @@ the notes of the version's GitHub Release.
   temperature of the chosen Irish stations (waterlevel.ie, OPW open data, CC
   BY 4.0), one download every 15 minutes at least, stations 00001 to 41000
   only; "Test the stations" and "Search stations" buttons.
+
+### Fixed
+
+- "Search stations" with no station chosen downloads the station list once,
+  at the usual pace, and gives the real time of that download.
+- A restart (or a stop before Gladys answered) no longer empties the readings
+  kept in `/data`.
+- Values older than 2 hours (was 3) are not published; a download where no
+  chosen station has a current value is not shown as connected.
+- "Measured at" and the test button use the time of the current values, never
+  that of a stale level.
+- A station added after a download gets its values at once, without a new
+  download; station numbers may be separated by spaces.
+- The full disclaimer of waterlevel.ie is linked; the OPW marks are said to be
+  those of their holder; a real 0.0 °C reading is documented as hidden too.

@@ -137,13 +137,16 @@ export async function createAll(gladys) {
   }
 }
 
-/** Waits until `check()` is true (a few event-loop turns at most). */
-export async function until(check, turns = 200) {
-  for (let i = 0; i < turns; i += 1) {
-    if (check()) {
-      return;
+/**
+ * Waits until `check()` is true: event-loop turns, for 5 s of real time at
+ * most (a file operation on a loaded machine may take many turns).
+ */
+export async function until(check, ms = 5_000) {
+  const deadline = performance.now() + ms;
+  while (!check()) {
+    if (performance.now() > deadline) {
+      throw new Error('condition never met');
     }
     await new Promise((resolve) => setImmediate(resolve));
   }
-  throw new Error('condition never met');
 }

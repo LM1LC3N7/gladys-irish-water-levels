@@ -10,8 +10,8 @@ import { irishTime } from './model.js';
  * its disclaimer: shown wherever the data is shown (status, test button).
  */
 export const ATTRIBUTION = {
-  en: 'Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.) Provisional, unchecked data: see the disclaimer of waterlevel.ie.',
-  fr: 'Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.) Données provisoires, non vérifiées : voir l’avertissement de waterlevel.ie.',
+  en: 'Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.) Provisional, unchecked data: see the disclaimer of waterlevel.ie (https://waterlevel.ie/disclaimer/).',
+  fr: 'Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.) Données provisoires, non vérifiées : voir l’avertissement de waterlevel.ie (https://waterlevel.ie/disclaimer/).',
 };
 
 /** Why a download failed, by SourceError kind. */
@@ -58,8 +58,8 @@ export const T = {
     fr: `Absente(s) des derniers relevés (numéro inconnu, ou hors service) : ${ids.join(', ')}.`,
   }),
   stale: (n) => ({
-    en: `${n} station(s) without a reading of the last 3 hours: nothing published for them.`,
-    fr: `${n} station(s) sans relevé des 3 dernières heures : rien n'est publié pour elles.`,
+    en: `${n} station(s) without a reading of the last 2 hours: nothing published for them.`,
+    fr: `${n} station(s) sans relevé des 2 dernières heures : rien n'est publié pour elles.`,
   }),
   refused: (ids) => ({
     en: `Not read: ${ids.join(', ')}. Only the stations 00001 to 41000 may be republished (waterlevel.ie API page).`,

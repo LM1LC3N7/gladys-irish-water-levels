@@ -120,7 +120,7 @@
     "to": "n >= STATION_MIN"
   },
   {
-    "name": "a temperature of 0 is 0 °C",
+    "name": "a temperature of 0 is 0 \u00b0C",
     "file": "src/model.js",
     "from": "if (key === FEATURES.TEMPERATURE && value === 0) {",
     "to": "if (false) {"
@@ -202,5 +202,53 @@
     "file": "src/store.js",
     "from": "until: Math.min(until, now + PAUSE_MAX),",
     "to": "until,"
+  },
+  {
+    "name": "r1 I1: the search never asks for the list",
+    "file": "src/app.js",
+    "from": "      this.listWanted = true;\n",
+    "to": ""
+  },
+  {
+    "name": "r1 I2: /data pruned before the configuration is known",
+    "file": "src/app.js",
+    "from": ".filter(([id]) => !this.configured || this.stations.includes(id))",
+    "to": ".filter(([id]) => this.stations.includes(id))"
+  },
+  {
+    "name": "r1 M1: stale after 3 hours",
+    "file": "src/constants.js",
+    "from": "STALE_AFTER = 2 * 60 * 60_000",
+    "to": "STALE_AFTER = 3 * 60 * 60_000"
+  },
+  {
+    "name": "r1 M2: measured-at from a stale level",
+    "file": "src/model.js",
+    "from": "return current(FEATURES.LEVEL) ?? current(FEATURES.LEVEL_OD) ?? newest;",
+    "to": "return station.sensors.get(FEATURES.LEVEL)?.time ?? newest;"
+  },
+  {
+    "name": "r1 M3: all stale still connected",
+    "file": "src/app.js",
+    "from": "const waiting = !this.lastError && this.lastOkAt === 0 && !read;",
+    "to": "const waiting = !this.lastError;"
+  },
+  {
+    "name": "r1 M4: a station added waits for the next download",
+    "file": "src/app.js",
+    "from": "      this.absorb(this.lastFile);\n",
+    "to": ""
+  },
+  {
+    "name": "r1 M5: numbers separated by spaces taken as a name",
+    "file": "src/config.js",
+    "from": "/^\\s*\\d{1,10}(\\s+\\d{1,10})+\\s*$/.test(entry)",
+    "to": "false"
+  },
+  {
+    "name": "r1 M7: the 20-station note never shown",
+    "file": "src/app.js",
+    "from": "this.dropped = Math.max(0, ids.length - MAX_STATIONS);",
+    "to": "this.dropped = 0;"
   }
 ]

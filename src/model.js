@@ -211,13 +211,24 @@ export function newestTime(station) {
   return newest;
 }
 
-/** The time shown as "measured at": the level's, else the newest of the station. */
-export function measuredAt(station) {
-  return (
-    station.sensors.get(FEATURES.LEVEL)?.time ??
-    station.sensors.get(FEATURES.LEVEL_OD)?.time ??
-    newestTime(station)
-  );
+/**
+ * The time shown as "measured at", among the current values only: the
+ * level's, else the OD level's, else the newest current one (never the time
+ * of a stale level next to a current temperature). NaN when none is current.
+ */
+export function measuredAt(station, now) {
+  const current = (key) => {
+    const sensor = station.sensors.get(key);
+    return isFresh(sensor, now) ? sensor.time : undefined;
+  };
+  let newest = NaN;
+  for (const key of station.sensors.keys()) {
+    const time = current(key);
+    if (time !== undefined && !(time <= newest)) {
+      newest = time;
+    }
+  }
+  return current(FEATURES.LEVEL) ?? current(FEATURES.LEVEL_OD) ?? newest;
 }
 
 // --- Search ------------------------------------------------------------------------------------
@@ -350,8 +361,8 @@ export function valuesOf(station, now) {
       values.push([key, { state: sensor.value }, sensor.time]);
     }
   }
-  const at = measuredAt(station);
-  if (values.length > 0 && isFresh({ time: at }, now)) {
+  const at = measuredAt(station, now);
+  if (values.length > 0 && Number.isFinite(at)) {
     values.push([FEATURES.MEASURED_AT, { text: irishTime(at) }, at]);
   }
   return values;

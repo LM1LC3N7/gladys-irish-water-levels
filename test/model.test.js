@@ -155,6 +155,20 @@ test('station numbers: five digits, the range checked, names kept for the search
   });
 });
 
+test('numbers separated by spaces are several numbers; a name with a number stays a name', () => {
+  assert.deepEqual(parseStations('25017 07012'), {
+    ids: ['25017', '07012'],
+    refused: [],
+    names: [],
+  });
+  assert.deepEqual(parseStations(' 1041  25017\n41001 99103'), {
+    ids: ['01041', '25017'],
+    refused: ['41001', '99103'],
+    names: [],
+  });
+  assert.deepEqual(parseStations('Ballina 2'), { ids: [], refused: [], names: ['Ballina 2'] });
+});
+
 test('the interval: 15 to 120 minutes, the default when empty', () => {
   assert.equal(normalizeConfig({ poll_interval: '' }).pollMinutes, 15);
   assert.equal(normalizeConfig({ poll_interval: 5 }).pollMinutes, 15);

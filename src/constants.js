@@ -57,8 +57,12 @@ export const TICK = 60_000;
 export const PAUSE_BASE = 15 * 60_000;
 export const PAUSE_MAX = 6 * 60 * 60_000;
 
-/** A reading older than this is not current: never published. */
-export const STALE_AFTER = 3 * 60 * 60_000;
+/**
+ * A reading older than this is not current: never published (the 2 hours of
+ * the rules of these integrations; the OPW map itself counts a reading older
+ * than 2 hours as late).
+ */
+export const STALE_AFTER = 2 * 60 * 60_000;
 /**
  * A new reading measured within this is published as a live state (a scene
  * may react to it); an older one, or any value published again (a device just

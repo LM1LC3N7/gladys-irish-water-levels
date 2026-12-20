@@ -51,7 +51,8 @@ export function searchable(text) {
 /**
  * "01041, 25017; Ballybofey" -> the station numbers (in range), the numbers
  * refused (over 41000), and the names to look up in the station list.
- * Separated by `,`, `;` or a line break.
+ * Separated by `,`, `;` or a line break; an entry made only of numbers
+ * separated by spaces ("25017 07012") is several numbers.
  */
 export function parseStations(text) {
   const ids = [];
@@ -59,6 +60,9 @@ export function parseStations(text) {
   const names = [];
   for (const entry of String(text ?? '')
     .split(/[,;\n]+/)
+    .flatMap((entry) =>
+      /^\s*\d{1,10}(\s+\d{1,10})+\s*$/.test(entry) ? entry.trim().split(/\s+/) : [entry],
+    )
     .slice(0, 200)) {
     const value = entry.trim().slice(0, 80);
     if (!value) {

@@ -16,14 +16,15 @@ Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes
 made: the values of the chosen stations are kept (level `0001`, level above
 Ordnance Datum `OD`, sensor temperature `0002`), checked against plausible
 ranges, a temperature of exactly 0.000 treated as unknown, values older than
-3 hours not shown.
+2 hours not shown.
 
-Disclaimer of waterlevel.ie (summary; the full text is on its home page): the
+Disclaimer of waterlevel.ie (summary; full text: https://waterlevel.ie/disclaimer/): the
 data is provisional, unchecked and not validated; it may be inaccurate or
 delayed; the OPW does not guarantee its continuity and is not responsible for
 any loss or damage arising from its use.
 
-The OPW and its logo are marks of the Office of Public Works. This unofficial
+The name and logo of the OPW are marks of their holder (waterlevel.ie names
+no holder for them). This unofficial
 integration is neither affiliated with nor endorsed by the OPW, and uses no
 logo of the OPW nor of the Irish State (no permission is granted for them).
 

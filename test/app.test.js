@@ -298,12 +298,12 @@ test('a failure keeps the current values without publishing them again', async (
   app.stop();
 });
 
-test('a value older than 3 hours is never published; the status says so', async () => {
-  const old = T0 - 4 * 60 * MIN;
+test('a value older than 2 hours is never published; all stale: not connected', async () => {
+  const old = T0 - 150 * MIN;
   const { app, gladys } = await ready({ file: () => defaultFile(old) });
   assert.equal(statesOf(gladys, LEVEL).length, 0);
-  assert.match(status(gladys).message.en, /2 station\(s\) without a reading of the last 3 hours/);
-  assert.equal(status(gladys).connected, true, 'the download itself worked');
+  assert.match(status(gladys).message.en, /2 station\(s\) without a reading of the last 2 hours/);
+  assert.equal(status(gladys).connected, false, 'a good download, but no current value');
   const answer = await app.testConnection();
   assert.match(answer.en, /too old: not published/);
   app.stop();
@@ -522,5 +522,119 @@ test('after a success, a new failure waits 15 minutes again (the streak restarts
   assert.equal(net.calls.length, 5);
   await clock.advance(15 * MIN + TICK);
   assert.equal(net.calls.length, 6, 'a first failure again: 15 minutes');
+  app.stop();
+});
+
+// --- Review r1 -----------------------------------------------------------------------
+
+test('no station chosen: "Search stations" downloads the list once, paced, kept for a restart', async () => {
+  const store = memoryStore();
+  let fail = true;
+  const clock = testClock({ start: T0 });
+  const { app, gladys, net } = await setup({
+    store,
+    clock,
+    config: { stations: '' },
+    file: () => (fail ? json({}, 503) : defaultFile()),
+  });
+  await app.start({ stations: '' });
+  assert.equal(net.calls.length, 0, 'nothing to read at start');
+  // First click: one download (it fails here), the true time of the next one.
+  let answer = await app.search({ query: 'Testford' });
+  assert.equal(net.calls.length, 1);
+  assert.equal(
+    answer.en,
+    'The station list comes with the readings file: next download at 2026-12-20 00:55 GMT.',
+  );
+  // A second click within the pause: no download, the same time.
+  await clock.advance(5 * MIN);
+  answer = await app.search({ query: 'Testford' });
+  assert.equal(net.calls.length, 1);
+  assert.match(answer.en, /next download at 2026-12-20 00:55 GMT\./);
+  assert.match(status(gladys).message.en, /No station chosen/);
+  // The announced time comes: the tick downloads it.
+  fail = false;
+  await clock.advance(10 * MIN + TICK);
+  assert.equal(net.calls.length, 2);
+  answer = await app.search({ query: 'Testford' });
+  assert.match(answer.en, /- 01041: Testford Mills/);
+  await clock.advance(60 * MIN);
+  assert.equal(net.calls.length, 2, 'the list known: no more download');
+  await app.shutdown();
+  // A restart: the list from /data, no download.
+  const second = await setup({ store, config: { stations: '' }, start: T0 + 80 * MIN });
+  await second.app.start({ stations: '' });
+  assert.match((await second.app.search({ query: 'river' })).en, /- 25017: Riverbend/);
+  await second.clock.advance(60 * MIN);
+  assert.equal(second.net.calls.length, 0);
+  second.app.stop();
+});
+
+test('/data keeps its readings until the configuration is known (restarts, stop before start)', async () => {
+  const store = memoryStore();
+  const first = await ready({ store });
+  const devices = first.gladys.fake.devices;
+  await first.app.shutdown();
+  const ids = () => store.value.readings.map((r) => r.id).sort();
+  assert.deepEqual(ids(), ['01041', '25017']);
+  // init() alone (Gladys not answered yet), then a stop: nothing erased.
+  const lone = await setup({ store, devices, start: T0 + 2 * MIN });
+  assert.deepEqual(ids(), ['01041', '25017'], 'init alone');
+  await lone.app.shutdown();
+  assert.deepEqual(ids(), ['01041', '25017'], 'shutdown without start');
+  // Two restarts 2 minutes apart: devices and dated values, no download.
+  for (const start of [T0 + 4 * MIN, T0 + 6 * MIN]) {
+    const next = await setup({ store, devices, start });
+    await next.app.start(next.config);
+    assert.equal(next.net.calls.length, 0);
+    assert.deepEqual(
+      next.gladys.fake.discoveredDevices.map((d) => d.name),
+      ['Testford Mills (01041)', 'Riverbend (25017)'],
+    );
+    const level = statesOf(next.gladys, LEVEL);
+    assert.equal(level.length, 1);
+    assert.equal(level[0].created_at, '2026-12-20T00:30:00.000Z');
+    await next.app.shutdown();
+    assert.deepEqual(ids(), ['01041', '25017']);
+  }
+});
+
+test("a stale level next to a current temperature: measured-at is the temperature's", async () => {
+  const file = () =>
+    collection(
+      station('01041', 'Testford Mills', { at: T0 - 5 * 60 * MIN, tempAt: T0 - 10 * MIN }),
+    );
+  const { app, gladys } = await ready({ config: { stations: '01041' }, file });
+  assert.equal(statesOf(gladys, LEVEL).length, 0);
+  assert.equal(statesOf(gladys, TEMP).length, 1);
+  assert.equal(statesOf(gladys, AT)[0]?.text, '2026-12-20 00:30 GMT');
+  const answer = await app.testConnection();
+  assert.match(
+    answer.en,
+    /- Testford Mills \(01041\): sensor 7\.8 °C, measured 2026-12-20 00:30 GMT/,
+  );
+  app.stop();
+});
+
+test('a station added just after a download: its values at once, no download', async () => {
+  const { app, gladys, clock, net } = await ready();
+  await clock.advance(3 * MIN);
+  await app.start({ stations: '01041, 25017, 12008' });
+  assert.equal(net.calls.length, 1);
+  assert.ok(gladys.fake.discoveredDevices.some((d) => d.name === 'Coldwell (12008)'));
+  const answer = await app.testConnection();
+  assert.match(answer.en, /- Coldwell \(12008\): level 0\.755 m/);
+  assert.equal(net.calls.length, 1);
+  app.stop();
+});
+
+test('21 stations: the first 20 are read, the status says so', async () => {
+  const numbers = Array.from({ length: 21 }, (_, i) => String(i + 1).padStart(5, '0'));
+  const { app, gladys } = await ready({ config: { stations: numbers.join(', ') } });
+  const text = status(gladys).message.en;
+  assert.match(text, /^(.* )?20 station\(s\), /);
+  assert.match(text, /Only the first 20 stations are read\./);
+  assert.equal(app.stations.length, 20);
+  assert.ok(!app.stations.includes('00021'));
   app.stop();
 });

@@ -17,7 +17,8 @@
       flag, drop the flagged values.
 - [ ] A temperature of exactly 0.000 is taken as "no probe" (5 stations on
       2026-12-20, among them one stuck since 2019, while the others read 7 to
-      10 °C). A real 0 °C at a sensor in a frost would be lost too.
+      10 °C). A real 0 °C at a sensor in a frost is lost too: kept so (review
+      r1), and said in both docs.
 - [ ] The backup level (`0011`) is not read: since 2025-11-18 waterlevel.ie
       shows the backup value under `0001` after the main sensor anyway.
 - [ ] Battery voltage (`0003`) is not read (equipment, not water).
@@ -51,10 +52,38 @@
   scene may react); anything else (device created, reconnection, late
   measurement, /data not read) is dated with `created_at`. The measurement
   instant of each published value is kept in /data: never twice as new.
-- Values older than 3 hours are not published; the status counts the stations
-  without a current value.
+- Values older than 2 hours are not published (review r1, M1: the 2 hours
+  of the rules, which the OPW map also uses for "late readings"; 3 hours
+  before); the status counts the stations without a current value. A good
+  download where no chosen station has a current value (all stale or absent)
+  is not "connected" (M3); before any download, with no failure, it is.
 - No `poll_frequency`: the integration paces itself (`should_poll: false`).
 - `keywords`: none. `countries`: `["IE"]` (Gladys >= 5.3.0). Category
   `environment`.
 - The test button and the search never download sooner than the interval:
-  they show what the last download gave.
+  they show what the last download gave. With no station chosen and no
+  station list known, the search asks for one download (review r1, I1): the
+  same pacing (interval after the last download, kept in /data; pauses), in
+  memory only (a restart does not ask again; the list itself is in /data),
+  and its answer gives the real time of the next download, which the ticks
+  then keep.
+- /data keeps every reading it holds until start() gave the configuration
+  (review r1, I2): init() and a stop before Gladys answered never prune it;
+  pruned to the chosen stations once they are known.
+- "Measured at" and the test button take the time of the current values only
+  (the level's if current, else the OD level's, else the newest current
+  one): never the time of a stale level next to a current temperature
+  (review r1, M2).
+- The stations of the last good file stay in memory (not in /data, about 470
+  stations): a station added to the configuration gets its values at once,
+  dated, without a download (review r1, M4).
+- Station numbers separated by spaces ("25017 07012") are split when the
+  entry holds numbers only; a name with a number ("Ballina 2") stays a name
+  (review r1, M5).
+- Marks: neither /page/api/, /disclaimer/ nor the home page of waterlevel.ie
+  (read 2026-12-20) names the holder of the OPW name and logo (the home page
+  only shows the image "OPW_Mark_Std_Colour.png", alt "Office of Public Works
+  logo"): the docs say "marks of their holder" (review r1, M6). The full
+  disclaimer (https://waterlevel.ie/disclaimer/, with its condition on
+  passing the data on) is linked from the docs, the notices, the manifest
+  links, the status and the test button.

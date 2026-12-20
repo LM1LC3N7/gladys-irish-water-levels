@@ -29,8 +29,15 @@
         {
           "url": "https://waterlevel.ie/",
           "label": {
-            "en": "waterlevel.ie map and disclaimer",
-            "fr": "Carte et avertissement de waterlevel.ie"
+            "en": "waterlevel.ie map",
+            "fr": "Carte de waterlevel.ie"
+          }
+        },
+        {
+          "url": "https://waterlevel.ie/disclaimer/",
+          "label": {
+            "en": "Disclaimer of waterlevel.ie",
+            "fr": "Avertissement de waterlevel.ie"
           }
         },
         {
@@ -84,8 +91,8 @@
       "timeout_seconds": 60,
       "label": { "en": "Search stations", "fr": "Chercher des stations" },
       "description": {
-        "en": "Finds the stations of a river or a town, with their numbers, in the last downloaded file.",
-        "fr": "Trouve les stations d'une rivière ou d'une ville, avec leurs numéros, dans le dernier fichier téléchargé."
+        "en": "Finds the stations of a river or a town, with their numbers, in the last downloaded file (with no file yet, one download at the usual pace).",
+        "fr": "Trouve les stations d'une rivière ou d'une ville, avec leurs numéros, dans le dernier fichier téléchargé (sans fichier encore, un téléchargement au rythme habituel)."
       },
       "fields": [
         {

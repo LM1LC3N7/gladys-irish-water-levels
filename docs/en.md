@@ -15,17 +15,21 @@ stations of Ireland). Public open data: no account, no key.
 Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.)
 
 The data is provisional and unchecked: read the
-[disclaimer of waterlevel.ie](https://waterlevel.ie/) (home page) before using
-it. The OPW and its logo are marks of the Office of Public Works; this
-unofficial integration is neither affiliated with nor endorsed by it, and uses
-no logo of the OPW nor of the State.
+[disclaimer of waterlevel.ie](https://waterlevel.ie/disclaimer/) before using
+it; whoever passes the data on must make sure the receiver knows its notes,
+warnings and conditions of use. The name and logo of the OPW are marks of
+their holder; this unofficial integration is neither affiliated with nor
+endorsed by the OPW, and uses no logo of the OPW nor of the State.
 
 ## Configuration
 
 1. **Stations**: the station numbers (5 digits, as on waterlevel.ie, e.g.
-   `25017, 07012`) or their names, separated by commas, 20 at most. A name
-   must match one station only. The **Search stations** button gives the
-   numbers (from the last downloaded file: no extra download).
+   `25017, 07012`) or their names, separated by commas, 20 at most (numbers
+   alone may also be separated by spaces). A name must match one station
+   only. The **Search stations** button gives the numbers, from the last
+   downloaded file; with no station chosen yet and no file read, it asks for
+   one download, at the same pace (never sooner than 15 minutes after the
+   last one), and says when it is due.
 2. **Read interval**: 15 minutes by default and at least. waterlevel.ie asks
    automated users not to download its file more often than every 15
    minutes, and adds new data about every 15 minutes.
@@ -34,22 +38,27 @@ Only the stations numbered **00001 to 41000** may be republished; the others
 need the express permission of the OPW, so the integration never reads them
 (the status lists the numbers it refused).
 
-Save: the stations appear in the **Discovery** tab once the file was read.
+Save: the stations appear in the **Discovery** tab once the file was read; a
+station added after a download appears at once, from that file (no extra
+download).
 
 ## What you get, per station
 
-| Feature                  | Unit | Source (sensor of waterlevel.ie)                                           |
-| ------------------------ | ---- | -------------------------------------------------------------------------- |
-| Water level (m)          | m    | `0001`, the level at the gauge                                             |
-| Water level (m OD)       | m    | `OD`, the level above Ordnance Datum (Poolbeg or Malin: see the station)   |
-| Sensor temperature       | °C   | `0002`, the temperature at the sensor: **not the water temperature**       |
-| Measured at (Irish time) | text | the time of the water level reading (else of the other values), GMT or IST |
+| Feature                  | Unit | Source (sensor of waterlevel.ie)                                                   |
+| ------------------------ | ---- | ---------------------------------------------------------------------------------- |
+| Water level (m)          | m    | `0001`, the level at the gauge                                                     |
+| Water level (m OD)       | m    | `OD`, the level above Ordnance Datum (Poolbeg or Malin: see the station)           |
+| Sensor temperature       | °C   | `0002`, the temperature at the sensor: **not the water temperature**               |
+| Measured at (Irish time) | text | the time of the current water level (else of the newest current value), GMT or IST |
 
 - A station without a sensor has no feature for it. A temperature of exactly
   0.000 is how a station without a temperature probe shows in the file: it is
-  unknown, never 0 °C.
-- A value older than 3 hours is never published (the status says how many
-  stations have none). An unknown value stays unknown: never 0.
+  unknown, never 0 °C. A real reading of 0.0 °C (a sensor in a lasting frost)
+  is hidden too: this uncalibrated temperature has a resolution of 0.1 °C,
+  and showing a false 0 °C (which could start a "frost" scene) is worse.
+- A value older than 2 hours is never published (the status says how many
+  stations have none; when no chosen station has a current value, the
+  integration is not shown as connected). An unknown value stays unknown: never 0.
 - A new measurement of the hour is published as a live value (a scene can
   react to it). Any other publication (a device just created, a reconnection
   to Gladys, a measurement that arrived late) carries its measurement date and
@@ -84,6 +93,7 @@ integration sends nothing on your behalf.
 - **Test the stations**: the status and the last values of each station.
   Downloads the file only if the interval has passed.
 - **Search stations**: the stations whose name or number contain your words.
+  With no station list yet, one download (paced as above).
 
 ## Status
 
