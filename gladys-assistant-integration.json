@@ -1,177 +1,101 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Irish Water Levels",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial connector: water level and sensor temperature of Irish stations (waterlevel.ie).",
+    "fr": "Connecteur non officiel : niveau d'eau et température des stations irlandaises (waterlevel.ie)."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-irish-water-levels:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-irish-water-levels/main/cover.png",
+  "categories": ["environment"],
+  "countries": ["IE"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Irish rivers and lakes in Gladys",
+        "fr": "Rivières et lacs irlandais dans Gladys"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Not a flood warning system: follow the official warnings. Unofficial connector, not affiliated with nor endorsed by the Office of Public Works. For each station you choose, it brings into Gladys the water level, the level above Ordnance Datum, the temperature at the sensor (not the water temperature) and the time of the measurement. The file is read every 15 minutes at most, as waterlevel.ie asks; only the stations 00001 to 41000 may be republished. Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.) Provisional, unchecked data: see the disclaimer of waterlevel.ie. Never tested by a Gladys installation yet.",
+        "fr": "Pas un système d'alerte de crue : suivez les alertes officielles. Connecteur non officiel, sans lien avec l'Office of Public Works ni approuvé par lui. Pour chaque station choisie, il amène dans Gladys le niveau d'eau, le niveau au-dessus de l'Ordnance Datum, la température au capteur (pas celle de l'eau) et l'heure de la mesure. Le fichier est lu toutes les 15 minutes au plus, comme waterlevel.ie le demande ; seules les stations 00001 à 41000 peuvent être republiées. Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.) Données provisoires, non vérifiées : voir l'avertissement de waterlevel.ie. Jamais testé par une installation Gladys pour l'instant."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://waterlevel.ie/",
+          "label": {
+            "en": "waterlevel.ie map and disclaimer",
+            "fr": "Carte et avertissement de waterlevel.ie"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-irish-water-levels/blob/main/docs/en.md",
+          "label": { "en": "Guide (English)", "fr": "Guide (anglais)" }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-irish-water-levels/blob/main/docs/fr.md",
+          "label": { "en": "Guide (French)", "fr": "Guide (français)" }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
+      "key": "stations",
+      "type": "string",
+      "label": { "en": "Stations", "fr": "Stations" },
       "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+        "en": "Station numbers (5 digits, as on waterlevel.ie), or names, separated by commas (20 at most). A name must match one station only; the \"Search stations\" button gives the numbers.",
+        "fr": "Numéros de stations (5 chiffres, comme sur waterlevel.ie), ou noms, séparés par des virgules (20 au maximum). Un nom doit désigner une seule station ; le bouton « Chercher des stations » donne les numéros."
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "placeholder": { "en": "25017, 07012", "fr": "25017, 07012" },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": ""
     },
     {
-      "key": "poll_frequency",
+      "key": "poll_interval",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": { "en": "Read interval (minutes)", "fr": "Intervalle de lecture (minutes)" },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "All the stations come in one file. 15 minutes at least: waterlevel.ie asks not to read it more often, and adds new data about every 15 minutes.",
+        "fr": "Toutes les stations viennent d'un seul fichier. 15 minutes au moins : waterlevel.ie demande de ne pas le lire plus souvent, et ajoute des données environ toutes les 15 minutes."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 15,
+      "min": 15,
+      "max": 120
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "test_connection",
+      "timeout_seconds": 60,
+      "label": { "en": "Test the stations", "fr": "Tester les stations" },
+      "description": {
+        "en": "Shows the last values of each station. Downloads the file only if the interval has passed.",
+        "fr": "Affiche les dernières valeurs de chaque station. Télécharge le fichier seulement si l'intervalle est écoulé."
+      }
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "search_stations",
+      "timeout_seconds": 60,
+      "label": { "en": "Search stations", "fr": "Chercher des stations" },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Finds the stations of a river or a town, with their numbers, in the last downloaded file.",
+        "fr": "Trouve les stations d'une rivière ou d'une ville, avec leurs numéros, dans le dernier fichier téléchargé."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
+          "key": "query",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
-      ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": { "en": "Station, river or town", "fr": "Station, rivière ou ville" },
+          "placeholder": { "en": "e.g. Ballybofey", "fr": "ex. Ballybofey" },
           "required": true
         }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
       ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

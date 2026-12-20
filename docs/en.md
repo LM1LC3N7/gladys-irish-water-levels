@@ -1,61 +1,93 @@
-# Demo Devices Template
+# Irish Water Levels
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+**Not a flood warning system**: follow the official warnings (Met Éireann, your
+local authority, floodinfo.ie). Unofficial integration, not affiliated with nor
+endorsed by the Office of Public Works (OPW). It has **never been tested** by a
+real Gladys installation yet.
 
-## What you get
+For each station you choose, it brings into Gladys the water level, the level
+above Ordnance Datum and the temperature at the sensor, as published on
+[waterlevel.ie](https://waterlevel.ie/) (open data of the OPW, hydrometric
+stations of Ireland). Public open data: no account, no key.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## Attribution and disclaimer
+
+Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.)
+
+The data is provisional and unchecked: read the
+[disclaimer of waterlevel.ie](https://waterlevel.ie/) (home page) before using
+it. The OPW and its logo are marks of the Office of Public Works; this
+unofficial integration is neither affiliated with nor endorsed by it, and uses
+no logo of the OPW nor of the State.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+1. **Stations**: the station numbers (5 digits, as on waterlevel.ie, e.g.
+   `25017, 07012`) or their names, separated by commas, 20 at most. A name
+   must match one station only. The **Search stations** button gives the
+   numbers (from the last downloaded file: no extra download).
+2. **Read interval**: 15 minutes by default and at least. waterlevel.ie asks
+   automated users not to download its file more often than every 15
+   minutes, and adds new data about every 15 minutes.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+Only the stations numbered **00001 to 41000** may be republished; the others
+need the express permission of the OPW, so the integration never reads them
+(the status lists the numbers it refused).
+
+Save: the stations appear in the **Discovery** tab once the file was read.
+
+## What you get, per station
+
+| Feature                  | Unit | Source (sensor of waterlevel.ie)                                           |
+| ------------------------ | ---- | -------------------------------------------------------------------------- |
+| Water level (m)          | m    | `0001`, the level at the gauge                                             |
+| Water level (m OD)       | m    | `OD`, the level above Ordnance Datum (Poolbeg or Malin: see the station)   |
+| Sensor temperature       | °C   | `0002`, the temperature at the sensor: **not the water temperature**       |
+| Measured at (Irish time) | text | the time of the water level reading (else of the other values), GMT or IST |
+
+- A station without a sensor has no feature for it. A temperature of exactly
+  0.000 is how a station without a temperature probe shows in the file: it is
+  unknown, never 0 °C.
+- A value older than 3 hours is never published (the status says how many
+  stations have none). An unknown value stays unknown: never 0.
+- A new measurement of the hour is published as a live value (a scene can
+  react to it). Any other publication (a device just created, a reconnection
+  to Gladys, a measurement that arrived late) carries its measurement date and
+  starts no scene; a measurement Gladys confirmed is not published again as
+  new, even after a restart, as long as `/data` can be written.
+
+## The download
+
+One file holds every station: `https://waterlevel.ie/geojson/latest/`, about
+750 KB, read once per interval, whatever the number of stations. The
+integration never reads it sooner: not at a restart (the instant is written
+to `/data` before the download), a reconnection, a new configuration, nor a
+click on a button. After a failure (429, 5xx, a refusal, a network error, an
+unreadable file), the next try waits 15 minutes, then 30, 60... up to 6
+hours, and never less than the `Retry-After` of the server (itself capped to
+6 hours). The last values
+stay while they are current.
+
+If `/data` cannot be read, the integration waits one interval before its
+first download (it may be a restart loop), writes nothing over the file, and
+publishes the values with their measurement date until it can read it again
+(tried every 10 seconds).
+
+**Courtesy request of the OPW**: "As a courtesy, we request that you inform
+OPW at this email address of your intention to access the data in this way,
+and of the ip address and url of your server(s): waterlevel@opw.ie". Each
+Gladys downloads the file itself: you may write to them if you wish. The
+integration sends nothing on your behalf.
 
 ## Actions
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+- **Test the stations**: the status and the last values of each station.
+  Downloads the file only if the interval has passed.
+- **Search stations**: the stations whose name or number contain your words.
 
-## Scenes
+## Status
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
-
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
-
-## Dashboard
-
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
-
-## Troubleshooting
-
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+The status of the integration says how many stations have a current value,
+when the last download was, why the last one failed and when the next try
+is, and which entries were refused or not found; once stations are chosen,
+it ends with the attribution.

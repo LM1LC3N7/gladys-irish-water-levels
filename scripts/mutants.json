@@ -1,0 +1,206 @@
+[
+  {
+    "name": "the interval is not waited",
+    "file": "src/app.js",
+    "from": "this.lastAttemptMono + this.intervalMs();",
+    "to": "this.lastAttemptMono;"
+  },
+  {
+    "name": "a pause is ignored",
+    "file": "src/app.js",
+    "from": "due = Math.max(due, Math.min(this.pause.due, mono + PAUSE_MAX));",
+    "to": "due = Math.max(due, mono - 1);"
+  },
+  {
+    "name": "a pause is not capped at its use",
+    "file": "src/app.js",
+    "from": "Math.min(this.pause.due, mono + PAUSE_MAX)",
+    "to": "this.pause.due"
+  },
+  {
+    "name": "an unread /data does not hold the first download",
+    "file": "src/app.js",
+    "from": "if (this.storeStatus !== 'ok') {\n      due = Math.max(due, this.bornMono + this.intervalMs());",
+    "to": "if (false) {\n      due = Math.max(due, this.bornMono + this.intervalMs());"
+  },
+  {
+    "name": "an unwritten attempt does not hold a young process",
+    "file": "src/app.js",
+    "from": "if (!saved && this.monotonic() < this.bornMono + this.intervalMs()) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "the pause does not grow",
+    "file": "src/app.js",
+    "from": "PAUSE_BASE * 2 ** (this.streak - 1)",
+    "to": "PAUSE_BASE"
+  },
+  {
+    "name": "Retry-After ignored",
+    "file": "src/app.js",
+    "from": "Math.max(growing, error.retryAfterMs ?? 0)",
+    "to": "growing"
+  },
+  {
+    "name": "a success does not reset the streak",
+    "file": "src/app.js",
+    "from": "    this.lastError = undefined;\n    this.pause = null;\n    this.streak = 0;",
+    "to": "    this.lastError = undefined;\n    this.pause = null;"
+  },
+  {
+    "name": "a measurement already published is published again after a download",
+    "file": "src/app.js",
+    "from": "if (!isNew && (live || time < previous)) {",
+    "to": "if (!isNew && time < previous) {"
+  },
+  {
+    "name": "a catch-up is published live",
+    "file": "src/app.js",
+    "from": "const asLive = live && isNew &&",
+    "to": "const asLive = isNew &&"
+  },
+  {
+    "name": "an old measurement is published live",
+    "file": "src/app.js",
+    "from": "&& wall - time <= LIVE_WINDOW",
+    "to": ""
+  },
+  {
+    "name": "live while /data is not read",
+    "file": "src/app.js",
+    "from": "isNew && this.storeStatus === 'ok' &&",
+    "to": "isNew &&"
+  },
+  {
+    "name": "written over an unreadable /data",
+    "file": "src/app.js",
+    "from": "if (this.storeStatus !== 'ok' && this.storeStatus !== 'corrupt') {\n      return false;",
+    "to": "if (false) {\n      return false;"
+  },
+  {
+    "name": "an unreadable /data is not read again",
+    "file": "src/app.js",
+    "from": "        void this.loadStore();\n      }, STORE_RETRY);",
+    "to": "      }, STORE_RETRY);"
+  },
+  {
+    "name": "a late /data does not merge its last download",
+    "file": "src/app.js",
+    "from": "if (this.lastAttemptMono === undefined || at > this.lastAttemptMono) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "a device created republishes every device",
+    "file": "src/app.js",
+    "from": "if (!fid.startsWith(`${device}:`)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "a value goes back in time",
+    "file": "src/app.js",
+    "from": "if (!(sensors.get(key)?.time > sensor.time)) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "the configuration is not asked again",
+    "file": "src/app.js",
+    "from": "        return this.connect(loadConfig).catch((e) =>",
+    "to": "        return Promise.resolve().catch((e) =>"
+  },
+  {
+    "name": "stop leaves the interval",
+    "file": "src/app.js",
+    "from": "      this.timers.clearInterval(this.interval);",
+    "to": "      void 0;"
+  },
+  {
+    "name": "stations over 41000 are kept",
+    "file": "src/config.js",
+    "from": "n >= STATION_MIN && n <= STATION_MAX",
+    "to": "n >= STATION_MIN"
+  },
+  {
+    "name": "a temperature of 0 is 0 °C",
+    "file": "src/model.js",
+    "from": "if (key === FEATURES.TEMPERATURE && value === 0) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "stale values published",
+    "file": "src/model.js",
+    "from": "&& now - sensor.time <= STALE_AFTER",
+    "to": ""
+  },
+  {
+    "name": "a date without offset accepted",
+    "file": "src/model.js",
+    "from": "T[0-9:.]+(Z|[+-][0-9]{2}:?[0-9]{2})$",
+    "to": "T[0-9:.]+(Z|[+-][0-9]{2}:?[0-9]{2})?$"
+  },
+  {
+    "name": "a future date believed",
+    "file": "src/model.js",
+    "from": "time <= now + ABERRANT_FUTURE",
+    "to": "time > 0"
+  },
+  {
+    "name": "an empty file is no data",
+    "file": "src/model.js",
+    "from": "if (readings === 0) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "an announced oversized body is read",
+    "file": "src/http.js",
+    "from": "if (Number.isFinite(declared) && declared > maxBytes) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "a streamed oversized body is read",
+    "file": "src/http.js",
+    "from": "    if (size > maxBytes) {\n      await reader.cancel()",
+    "to": "    if (false) {\n      await reader.cancel()"
+  },
+  {
+    "name": "a redirect is followed",
+    "file": "src/http.js",
+    "from": "redirect: 'error',",
+    "to": "redirect: 'follow',"
+  },
+  {
+    "name": "Retry-After not capped",
+    "file": "src/http.js",
+    "from": "return Math.min(PAUSE_MAX, Number(text) * 1000);",
+    "to": "return Number(text) * 1000;"
+  },
+  {
+    "name": "a 429 is a plain http error",
+    "file": "src/http.js",
+    "from": "  if (status === 429) {\n    return 'limited';",
+    "to": "  if (false) {\n    return 'limited';"
+  },
+  {
+    "name": "an unreadable file is empty",
+    "file": "src/store.js",
+    "from": "      return this.unreadable(err?.code);",
+    "to": "      return { status: 'missing' };"
+  },
+  {
+    "name": "a directory is empty",
+    "file": "src/store.js",
+    "from": "        return this.unreadable('EISDIR');",
+    "to": "        return { status: 'missing' };"
+  },
+  {
+    "name": "a future attempt date shortens the wait",
+    "file": "src/store.js",
+    "from": "Math.min(raw.lastAttemptAt, now)",
+    "to": "raw.lastAttemptAt"
+  },
+  {
+    "name": "a kept pause longer than 6 hours",
+    "file": "src/store.js",
+    "from": "until: Math.min(until, now + PAUSE_MAX),",
+    "to": "until,"
+  }
+]

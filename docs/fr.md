@@ -1,67 +1,100 @@
-# Template de démonstration
+# Irish Water Levels (niveaux d'eau en Irlande)
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+**Pas un système d'alerte de crue** : suivez les alertes officielles (Met
+Éireann, votre collectivité, floodinfo.ie). Intégration non officielle, sans
+lien avec l'Office of Public Works (OPW) ni approuvée par lui. Elle n'a **jamais
+été testée** par une vraie installation Gladys pour l'instant.
 
-## Ce que vous obtenez
+Pour chaque station choisie, elle amène dans Gladys le niveau d'eau, le niveau
+au-dessus de l'Ordnance Datum et la température au capteur, tels que publiés
+sur [waterlevel.ie](https://waterlevel.ie/) (données ouvertes de l'OPW,
+stations hydrométriques d'Irlande). Données ouvertes publiques : ni compte, ni
+clé.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Attribution et avertissement
+
+Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence (source http://waterlevel.ie - provided by the Office of Public Works.)
+
+Les données sont provisoires et non vérifiées : lisez
+l'[avertissement de waterlevel.ie](https://waterlevel.ie/) (page d'accueil)
+avant de vous en servir. L'OPW et son logo sont des marques de l'Office of
+Public Works ; cette intégration non officielle n'est ni affiliée ni approuvée
+par lui, et n'utilise aucun logo de l'OPW ni de l'État.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+1. **Stations** : les numéros de stations (5 chiffres, comme sur
+   waterlevel.ie, ex. `25017, 07012`) ou leurs noms, séparés par des virgules,
+   20 au maximum. Un nom doit désigner une seule station. Le bouton
+   **Chercher des stations** donne les numéros (dans le dernier fichier
+   téléchargé : aucun téléchargement de plus).
+2. **Intervalle de lecture** : 15 minutes par défaut et au minimum.
+   waterlevel.ie demande aux programmes de ne pas télécharger son fichier plus
+   souvent que toutes les 15 minutes, et ajoute des données environ toutes les
+   15 minutes.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Seules les stations numérotées **00001 à 41000** peuvent être republiées ; les
+autres demandent l'accord exprès de l'OPW, l'intégration ne les lit donc
+jamais (le statut liste les numéros refusés).
+
+Enregistrez : les stations apparaissent dans l'onglet **Découverte** une fois
+le fichier lu.
+
+## Ce que vous obtenez, par station
+
+| Fonction                 | Unité | Source (capteur de waterlevel.ie)                                                  |
+| ------------------------ | ----- | ---------------------------------------------------------------------------------- |
+| Water level (m)          | m     | `0001`, le niveau à l'échelle                                                      |
+| Water level (m OD)       | m     | `OD`, le niveau au-dessus de l'Ordnance Datum (Poolbeg ou Malin : voir la station) |
+| Sensor temperature       | °C    | `0002`, la température au capteur : **pas celle de l'eau**                         |
+| Measured at (Irish time) | texte | l'heure du relevé du niveau (sinon des autres valeurs), GMT ou IST                 |
+
+- Une station sans un capteur n'a pas la fonction correspondante. Une
+  température d'exactement 0,000 est la façon dont une station sans sonde de
+  température apparaît dans le fichier : elle reste inconnue, jamais 0 °C.
+- Une valeur de plus de 3 heures n'est pas publiée (le statut dit combien de
+  stations n'en ont pas). Une valeur inconnue reste inconnue : jamais 0.
+- Une nouvelle mesure de l'heure est publiée comme valeur en direct (une scène
+  peut y réagir). Toute autre publication (un appareil tout juste créé, une
+  reconnexion à Gladys, une mesure arrivée en retard) porte sa date de mesure
+  et ne lance aucune scène ; une mesure confirmée par Gladys n'est pas
+  republiée comme nouvelle, même après un redémarrage, tant que `/data` est
+  inscriptible.
+
+## Le téléchargement
+
+Un seul fichier contient toutes les stations :
+`https://waterlevel.ie/geojson/latest/`, environ 750 Ko, lu une fois par
+intervalle, quel que soit le nombre de stations. L'intégration ne le lit pas
+plus tôt : ni au redémarrage (l'heure est écrite dans `/data` avant le
+téléchargement), ni à une reconnexion, ni à une nouvelle configuration, ni sur
+un clic. Après un échec (429, 5xx, un refus, une erreur réseau, un fichier
+illisible), l'essai suivant attend 15 minutes, puis 30, 60… jusqu'à 6 heures,
+et jamais moins que le `Retry-After` du serveur (lui-même plafonné à 6
+heures). Les dernières valeurs restent
+tant qu'elles sont actuelles.
+
+Si `/data` est illisible, l'intégration attend un intervalle avant son premier
+téléchargement (ce peut être une boucle de redémarrage), n'écrit rien par-dessus
+le fichier, et publie les valeurs avec leur date de mesure tant qu'elle ne peut
+pas le relire (essai toutes les 10 secondes).
+
+**Demande de courtoisie de l'OPW** : « As a courtesy, we request that you
+inform OPW at this email address of your intention to access the data in this
+way, and of the ip address and url of your server(s): waterlevel@opw.ie ».
+Chaque Gladys télécharge le fichier elle-même : vous pouvez leur écrire si
+vous le souhaitez. L'intégration n'envoie rien en votre nom.
 
 ## Actions
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+- **Tester les stations** : le statut et les dernières valeurs de chaque
+  station. Télécharge le fichier seulement si l'intervalle est écoulé.
+- **Chercher des stations** : les stations dont le nom ou le numéro contient
+  vos mots.
 
-## Scènes
+## Statut
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
-
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
-
-## Tableau de bord
-
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
-
-## Dépannage
-
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+Le statut de l'intégration dit combien de stations ont une valeur actuelle,
+l'heure du dernier téléchargement, pourquoi le dernier a échoué et quand a
+lieu le prochain essai, et quelles entrées ont été refusées ou introuvables ;
+une fois des stations choisies, il se termine par l'attribution.

@@ -1,45 +1,92 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// The configuration the user fills (manifest `config_schema`), normalized so
+// the rest of the code never deals with strings or `undefined`.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+import {
+  MAX_POLL_MINUTES,
+  MAX_STATIONS,
+  MIN_POLL_MINUTES,
+  STATION_MAX,
+  STATION_MIN,
+} from './constants.js';
+
+// Defaults: they MUST match the `default` values of the manifest
+// (test/manifest.test.js checks it).
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  stations: '',
+  poll_interval: 15,
 };
 
 /**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
+ * A waterlevel.ie station number, as five digits ("1041", "01041" and the
+ * "0000001041" of the file all give "01041"), whatever its range; null when it
+ * is not a number from 1 to 99999.
  */
+export function stationNumber(value) {
+  const text = String(value ?? '').trim();
+  if (!/^[0-9]{1,10}$/.test(text)) {
+    return null;
+  }
+  const n = Number(text);
+  return n >= 1 && n <= 99_999 ? String(n).padStart(5, '0') : null;
+}
+
+/** A station number the OPW allows to republish (00001 to 41000). */
+export function republishable(id) {
+  const n = Number(id);
+  return typeof id === 'string' && /^[0-9]{5}$/.test(id) && n >= STATION_MIN && n <= STATION_MAX;
+}
+
+/** "Sandy Mills" -> "sandy mills": lower case, no accents, words only. */
+export function searchable(text) {
+  return String(text ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * "01041, 25017; Ballybofey" -> the station numbers (in range), the numbers
+ * refused (over 41000), and the names to look up in the station list.
+ * Separated by `,`, `;` or a line break.
+ */
+export function parseStations(text) {
+  const ids = [];
+  const refused = [];
+  const names = [];
+  for (const entry of String(text ?? '')
+    .split(/[,;\n]+/)
+    .slice(0, 200)) {
+    const value = entry.trim().slice(0, 80);
+    if (!value) {
+      continue;
+    }
+    const id = stationNumber(value);
+    if (id && republishable(id)) {
+      if (!ids.includes(id)) {
+        ids.push(id);
+      }
+    } else if (id) {
+      if (!refused.includes(id)) {
+        refused.push(id);
+      }
+    } else if (searchable(value) && !names.includes(value)) {
+      names.push(value);
+    }
+  }
+  return { ids, refused, names: names.slice(0, MAX_STATIONS) };
+}
+
 export function normalizeConfig(raw = {}) {
-  return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
-  };
+  const { ids, refused, names } = parseStations(raw?.stations ?? DEFAULT_CONFIG.stations);
+  const value = raw?.poll_interval;
+  const n = Number(value);
+  const pollMinutes =
+    value !== '' && value !== null && value !== undefined && Number.isFinite(n)
+      ? Math.min(MAX_POLL_MINUTES, Math.max(MIN_POLL_MINUTES, Math.round(n)))
+      : DEFAULT_CONFIG.poll_interval;
+  return { ids, refused, names, pollMinutes };
 }
